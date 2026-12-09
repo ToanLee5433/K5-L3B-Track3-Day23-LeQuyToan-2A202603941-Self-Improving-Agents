@@ -1,4 +1,6 @@
 from dataclasses import dataclass
+import json
+from pathlib import Path
 
 
 class SplitError(ValueError):
@@ -23,7 +25,18 @@ def load_dev_trace(path: str) -> list[dict]:
 
     Xem docs/GUIDE.md § CP1, docs/CONTRACTS.md § Tác vụ và trace.
     """
-    raise NotImplementedError("TODO T1: load_dev_trace")
+    text = Path(path).read_text(encoding="utf-8")
+    rows: list[dict] = []
+    for line in text.splitlines():
+        if not line.strip():
+            continue
+        obj = json.loads(line)
+        if not isinstance(obj, dict):
+            raise ValueError("Mỗi dòng trace phải là một object JSON")
+        if obj.get("split") != "dev":
+            raise SplitError("Trace chỉ được phép chứa dữ liệu split='dev'")
+        rows.append(obj)
+    return rows
 
 
 def cluster_failures(rows: list[dict], min_size: int = 3) -> list[Cluster]:
@@ -38,4 +51,58 @@ def cluster_failures(rows: list[dict], min_size: int = 3) -> list[Cluster]:
 
     Xem docs/GUIDE.md § CP1, docs/CONTRACTS.md § Hàm học viên.
     """
-    raise NotImplementedError("TODO T1: cluster_failures")
+    if type(min_size) is not int or min_size < 1:
+        raise ValueError("min_size phải là số nguyên >= 1")
+    if not isinstance(rows, list):
+        raise ValueError("rows phải là danh sách")
+
+    for row in rows:
+        if not isinstance(row, dict) or row.get("split") != "dev":
+            raise SplitError("Mọi dòng trace đầu vào đều phải thuộc split='dev'")
+
+    grouped_tasks: dict[str, dict[str, list[dict]]] = {}
+    for row in rows:
+        if row.get("passed"):
+            continue
+        family = row.get("family")
+        task_id = row.get("task_id")
+        if not isinstance(family, str) or not family or not isinstance(task_id, str) or not task_id:
+            continue
+
+        tags = row.get("failed_tags") or []
+        events = row.get("events") or []
+        first_tag = tags[0] if isinstance(tags, list) and tags else None
+        if not first_tag:
+            for ev in events:
+                if isinstance(ev, dict) and ev.get("type") == "test_result" and ev.get("failed_tags"):
+                    first_tag = ev["failed_tags"][0]
+                    break
+        if not isinstance(first_tag, str) or not first_tag:
+            continue
+
+        key = f"{family}:{first_tag}"
+        task_map = grouped_tasks.setdefault(key, {})
+        ev_list = task_map.setdefault(task_id, [])
+        for ev in events:
+            if isinstance(ev, dict) and ev.get("type") == "test_result":
+                ev_list.append(dict(ev))
+
+    clusters: list[Cluster] = []
+    for key in sorted(grouped_tasks.keys()):
+        task_map = grouped_tasks[key]
+        task_ids = sorted(task_map.keys())
+        if len(task_ids) < min_size:
+            continue
+        evidence: list[dict] = []
+        for task_id in task_ids:
+            # Ưu tiên event thất bại trước, sau đó giữ tối đa event test_result thật theo thứ tự xác định.
+            task_events = task_map[task_id]
+            ordered = sorted(task_events, key=lambda e: (bool(e.get("passed", True)), str(e.get("suite", ""))))
+            for ev in ordered:
+                evidence.append({"task_id": task_id, "split": "dev", "event": ev})
+        if len(evidence) < 2:
+            continue
+        clusters.append(Cluster(key=key, task_ids=task_ids, evidence=evidence, hypothesis="", split="dev"))
+
+    clusters.sort(key=lambda c: (-len(c.task_ids), c.key))
+    return clusters
