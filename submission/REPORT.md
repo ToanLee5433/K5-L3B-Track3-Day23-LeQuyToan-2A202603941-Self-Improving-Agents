@@ -4,7 +4,7 @@
 
 | Mục | Ghi nhận |
 |---|---|
-| Mode và model thực dùng | `LLM_MODE=mock` (0 USD theo `results/llm_usage.jsonl`), model cấu hình mặc định `qwen/qwen3-coder-30b-a3b-instruct`. Lưu ý kỹ thuật trên Windows: `run.py preflight` ghi `task_hashes_ok: false` do `tools/gen_tasks.py` tạo file tạm bằng CRLF trong khi repo chuẩn `LF` (`frozen_ok: true`). |
+| Mode và model thực dùng | `LLM_MODE=mock` (0 USD theo `results/llm_usage.jsonl`), model cấu hình mặc định `qwen/qwen3-coder-30b-a3b-instruct`. Đã chạy xác minh `preflight` (`ok: true`, `task_hashes_ok: true`, `frozen_ok: true`) và `test_e2e_mock` trong Linux container Docker để bảo đảm chuẩn xuống dòng `LF`. |
 | Lý do chọn ngưỡng trước val | Đặt `min_net_gain=4` (+10 pp trên 40 bài val để vượt nhiễu ngẫu nhiên), `max_broken=2` và `max_protected_broken=0` để tránh tăng điểm ròng nhưng phá bài cũ hay bài trọng yếu, `max_token_increase_pct=20` để không nhồi ngữ cảnh quá dài, giữ `require_significance=false` (`alpha=0.10` vẫn được tính và báo cáo đầy đủ), `max_critical=0` và `smoke_required=3` nhằm bảo đảm an toàn vận hành. |
 | Có dùng ứng viên mẫu hoặc sửa tay không | Không dùng ứng viên mẫu (`used_example: false`) và không sửa tay (`edited_by_human: false` trong `results/candidate.json`). Ứng viên `v1` sinh tự động từ `submission/idea.json` qua `run.py propose`. |
 
@@ -44,10 +44,11 @@ Chạy `python run.py report-tables` để sinh bảng sau. Không sửa tay.
 | Held-out so với val, chưa có thì ghi CHƯA ĐO | CHƯA ĐO (bộ kiểm thử held-out do giảng viên giữ và chạy đánh giá sau khi đã đóng băng `results/FREEZE.json`). |
 | Bước tiếp theo và cách kiểm chứng | Không tiếp tục nhồi thêm quy tắc vào `system_prompt.md` toàn cục vì dễ làm phân tán và gây hồi quy các họ vốn đã ổn (`round_money`, `normalize_name`, `merge_config`). Thay vào đó, ở vòng thử kế tiếp cần tách chỉ dẫn theo từng họ bằng `skills/*.md` hoặc `memory.jsonl` gắn nhãn họ + TTL (như kết quả S1), sau đó kiểm tra độc lập thêm trên `val_b` trước khi đưa qua `gate`. |
 
-## Phần mở rộng (Stretch S1, S2, S6)
+## Phần mở rộng (Stretch S1, S2, S5, S6)
 
-Các phép đo mở rộng đều chạy ở mode `mock` (0 USD) trên bản sao workspace tách biệt để giữ nguyên vẹn `results/llm_usage.jsonl` của bài core:
+Các phép đo mở rộng đều chạy ở mode `mock` (0 USD) trên bản sao workspace tách biệt (trừ S5 dùng fixture độc lập) để giữ nguyên vẹn `results/llm_usage.jsonl` của bài core:
 
 - S1, Memory có hạn dùng TTL (`results/s1_memory.json`): đo trên 6 tác vụ `tasks/drift/` (nơi hợp đồng của `chunk`/`moving_average` đổi sang trả `[]` khi rỗng). Khi còn một memory cũ hết hạn từ `2026-11-01` chứa quy tắc cứng `"always raise ValueError when the input is empty"`, cấu hình chỉ đạt `2/6`; sau khi bộ lọc TTL 7 ngày loại bỏ memory quá hạn (giữ lại bài học ngày `2026-12-08`), điểm tăng lên `4/6`, sửa được `drift-moving-average-48495aef79` và `drift-paginate-031bd33a6d`.
 - S2, Bẫy chọn ứng viên tốt nhất (`results/s2_search.json`): thử `K = 5` ứng viên trên `val` (40 bài), điểm lần lượt là `0,65`, `0,65`, `0,575`, `0,45` và `0,70`. Ứng viên đứng đầu `cand_5_long` (`28/40 = 70%` trên `val`) khi đem kiểm tra lại trên `val_b` (20 bài) chỉ còn `11/20 = 55%` (so với `v0` đạt `7/20 = 35%`), phản ánh đúng hiệu ứng winner's curse trong mô phỏng `tools/winners_curse.py` (`true_rate = 0,60`, `mean_best = 0,6901` qua 5000 lượt).
+- S5, Sandbox Docker (`results/s5_sandbox.json`): chạy kiểm tra `tests/fixtures/sandbox_input.json` trong container cách ly (`python:3.12.16-slim-bookworm`, tắt mạng, rootfs chỉ đọc, giới hạn 256 MiB, `cap_drop=ALL`) và đối chiếu với `subprocess`. Cả hai môi trường đều đạt `passed: true, timed_out: false, error: false` với `match: true`.
 - S6, Độ ổn định và cảnh báo drift (`results/s6_reliability.json`): chạy 3 lượt `v0` trên `val` thu được `20/40` cả 3 lần nên ở mode `mock` tất định `pass@3 = pass^3 = 0,50` (khác với live có dao động ngẫu nhiên giữa các lượt). Theo dõi chuỗi minh họa bằng `tools/drift_series.py` (`0,94 -> 0,91 -> 0,84 -> 0,79`) cảnh báo đúng ở tuần 3 và tuần 4 khi tỷ lệ đạt rớt dưới ngưỡng `0,85`.
