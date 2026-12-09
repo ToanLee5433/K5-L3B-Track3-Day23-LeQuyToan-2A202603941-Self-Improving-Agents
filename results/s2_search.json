@@ -1,0 +1,56 @@
+{
+  "candidates_val": [
+    {
+      "candidate": "cand_1_chunk",
+      "val_passed": 26,
+      "val_rate": 0.65,
+      "val_total": 40
+    },
+    {
+      "candidate": "cand_2_chunk_ma",
+      "val_passed": 26,
+      "val_rate": 0.65,
+      "val_total": 40
+    },
+    {
+      "candidate": "cand_3_broad",
+      "val_passed": 23,
+      "val_rate": 0.575,
+      "val_total": 40
+    },
+    {
+      "candidate": "cand_4_dedupe",
+      "val_passed": 18,
+      "val_rate": 0.45,
+      "val_total": 40
+    },
+    {
+      "candidate": "cand_5_long",
+      "val_passed": 28,
+      "val_rate": 0.7,
+      "val_total": 40
+    }
+  ],
+  "mode": "mock",
+  "selected_candidate": "cand_5_long",
+  "selected_val_b": {
+    "passed": 11,
+    "rate": 0.55,
+    "total": 20
+  },
+  "selected_val_rate": 0.7,
+  "selection_rule": "max(val_rate) across K=5 candidates",
+  "v0_val": {
+    "passed": 20,
+    "total": 40
+  },
+  "v0_val_b": {
+    "passed": 7,
+    "total": 20
+  },
+  "winners_curse_simulation": {
+    "mean_best": 0.69013,
+    "trials": 5000,
+    "true_rate": 0.6
+  }
+}

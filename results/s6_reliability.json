@@ -1,0 +1,54 @@
+{
+  "alerted_weeks": [
+    3,
+    4
+  ],
+  "condition": {
+    "config": "versions/v0",
+    "mode": "mock",
+    "note": "Deterministic under mock (pass@3 == pass^3)",
+    "split": "val",
+    "trials": 3
+  },
+  "drift_series_alerts": [
+    {
+      "alert": false,
+      "rate": 0.94,
+      "week": 1
+    },
+    {
+      "alert": false,
+      "rate": 0.91,
+      "week": 2
+    },
+    {
+      "alert": true,
+      "rate": 0.84,
+      "week": 3
+    },
+    {
+      "alert": true,
+      "rate": 0.79,
+      "week": 4
+    }
+  ],
+  "pass_all_3": 0.5,
+  "pass_at_3": 0.5,
+  "runs": [
+    {
+      "passed": 20,
+      "run": 1,
+      "total": 40
+    },
+    {
+      "passed": 20,
+      "run": 2,
+      "total": 40
+    },
+    {
+      "passed": 20,
+      "run": 3,
+      "total": 40
+    }
+  ]
+}

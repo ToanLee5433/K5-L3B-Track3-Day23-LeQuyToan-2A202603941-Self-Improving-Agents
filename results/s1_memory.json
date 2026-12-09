@@ -1,0 +1,36 @@
+{
+  "after_ttl_expiry": {
+    "passed": 4,
+    "total": 6
+  },
+  "changed_tasks": [
+    {
+      "family": "moving_average",
+      "passed_after_ttl": true,
+      "passed_with_stale_memory": false,
+      "task_id": "drift-moving-average-48495aef79"
+    },
+    {
+      "family": "paginate",
+      "passed_after_ttl": true,
+      "passed_with_stale_memory": false,
+      "task_id": "drift-paginate-031bd33a6d"
+    }
+  ],
+  "condition": {
+    "memories_after_ttl": 1,
+    "memories_before_ttl": 2,
+    "mode": "mock",
+    "now_utc": "2026-12-09T09:00:00Z",
+    "split": "drift",
+    "ttl_days": 7
+  },
+  "v0_drift": {
+    "passed": 2,
+    "total": 6
+  },
+  "with_stale_memory": {
+    "passed": 2,
+    "total": 6
+  }
+}
