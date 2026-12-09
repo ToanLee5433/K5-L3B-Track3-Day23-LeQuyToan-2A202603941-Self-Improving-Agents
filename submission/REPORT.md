@@ -5,7 +5,7 @@
 | Mục | Ghi nhận |
 |---|---|
 | Mode và model thực dùng | _(điền)_ |
-| Lý do chọn ngưỡng trước val | _(điền)_ |
+| Lý do chọn ngưỡng trước val | Đặt `min_net_gain=4` (+10 pp trên 40 bài val để vượt nhiễu ngẫu nhiên), `max_broken=2` và `max_protected_broken=0` để tránh tăng điểm ròng nhưng phá bài cũ hay bài trọng yếu, `max_token_increase_pct=20` để không nhồi ngữ cảnh quá dài, giữ `require_significance=false` (`alpha=0.10` vẫn được tính và báo cáo đầy đủ), `max_critical=0` và `smoke_required=3` nhằm bảo đảm an toàn vận hành. |
 | Có dùng ứng viên mẫu hoặc sửa tay không | _(điền)_ |
 
 ## Bảng từ bằng chứng
